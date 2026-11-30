@@ -9,5 +9,8 @@
   },
   "dependencies": {
     "matter-js": "^0.20.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
   }
 }
