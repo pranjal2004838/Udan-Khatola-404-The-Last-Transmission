@@ -1,0 +1,272 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>404 — Udan-Khatola Signal Lost</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/styles/tv.css"></head><body>
+<div id="live" class="sr-only" aria-live="polite"></div>
+<main class="shell">
+<section id="tv-station" class="scene-stage" aria-label="404 page: UFO crash on a terrace, fix the roof antenna to send the traveller home">
+<canvas id="gameCanvas" class="scene-canvas" aria-hidden="true"></canvas>
+<header class="topbar">
+<div class="topbar-group"><span id="badge" class="badge-404">404 UFO CRASH</span><code id="badUrlChip" class="url-chip">/404</code></div>
+<div class="topbar-group"><button id="skipBtn" class="pill-btn" type="button"></button><button id="mute" class="pill-btn" type="button" aria-pressed="false"></button><button id="lang" class="pill-btn" type="button"></button></div>
+</header>
+<div id="speechLayer" class="speech-layer">
+<div id="pk-chip" class="trio-chip pk-c" hidden></div>
+<div id="papa-chip" class="trio-chip papa-c" hidden></div>
+<div id="beta-chip" class="trio-chip" hidden></div>
+</div>
+<div id="glitchOverlay" class="crt-glitch-banner" hidden></div>
+
+<div id="tunerHud" class="hud-dock" hidden>
+<div class="tuner-row">
+<span id="signalPct" class="signal-readout">0%</span>
+<div class="axes-wrap">
+<div class="signal-meter" aria-hidden="true"><div id="signalFill" class="signal-fill"></div></div>
+<div class="slider-pair">
+<label class="axis-box"><span id="mastLabel"></span><input id="antenna" type="range" min="-90" max="90" step="1" value="0" aria-labelledby="mastLabel"></label>
+<label class="axis-box"><span id="tiltLabel"></span><input id="wingTilt" type="range" min="-45" max="45" step="1" value="-28" aria-labelledby="tiltLabel"></label>
+</div>
+</div>
+<div class="btn-pair">
+<button id="clampBtn" class="tactile-btn clamp" type="button"></button>
+<button id="slapBtn" class="tactile-btn slap" type="button"></button>
+<button id="assistBtn" class="tactile-btn primary" type="button"></button>
+</div>
+</div>
+<div id="lockBanner" class="lock-banner" hidden><span id="lockBannerText"></span><a id="lockedHomeBtn" class="tactile-btn primary" href="/"></a></div>
+</div>
+
+<div class="rec-strip">
+<div class="rec-msg"><h1 id="headline"></h1><span id="dym" class="dym-line" hidden></span><a id="suggestBtn" class="tactile-btn primary" href="/" hidden></a></div>
+<div class="rec-actions"><a id="homeBtn" class="tactile-btn" href="/"></a><button id="backBtn" class="tactile-btn" type="button"></button></div>
+</div>
+</section>
+</main>
+<script src="/vendor/matter.min.js"></script>
+<script type="module">
+import{suggest,normalize}from'/shared/matcher.js';
+import{recordVisit}from'/shared/visits.js';
+import*as audio from'/shared/audio.js';
+import{t,nextLang,setLang,getLang}from'/shared/i18n.js';
+import{reducedMotion,announce,bindShortcuts}from'/shared/a11y.js';
+import{createAntennaPuzzle}from'/shared/signal.js';
+import{createPhysicsWorld}from'/shared/physics-world.js';
+import{createCanvasRenderer}from'/shared/canvas-renderer.js';
+
+const $=id=>document.getElementById(id),on=(id,e,f)=>$(id).addEventListener(e,f),B=(id,f)=>on(id,'click',f);
+const url=normalize(location.pathname),g=suggest(location.pathname),sug=g&&g.reason!=='exact'?g.route:null,tgt=sug||'/';
+const vis=recordVisit(),rm=reducedMotion(),vars=()=>({url,suggestion:tgt,visits:vis.visits});
+const NAME={pk:'Traveller',papa:'Papa',beta:'Beta'};
+const canvas=$('gameCanvas'),bgImg=new Image();bgImg.src='/assets/terrace-scene.jpg';
+const fl=(el,c,ms=240)=>{if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),ms);};
+const tr=(k,idx=0)=>{const r=t(k,vars());return Array.isArray(r)?String(r[idx]??''):r;};
+
+const renderer=createCanvasRenderer({canvas,bgImg,reducedMotion:rm});
+const world=createPhysicsWorld({
+  onCrashImpact(pos){
+    renderer.spawnDust(pos.x,636,16);
+    if(!rm)fl(canvas,'thud-bump',240);
+    audio.crash();
+    world.setState({papaMood:'scared',betaMood:'scared',pkMood:'dizzy',paperOpen:false});
+    world.trigger('papa','startle');world.trigger('beta','flinch');
+  },
+});
+
+let act=0,tuned=false,hudShown=false,pSig=0,flip=0,lastK='',lastReady=false,lastGust=0,idleIdx=0,ss=null,spkT=null,slapIdx=0;
+const chips={pk:$('pk-chip'),papa:$('papa-chip'),beta:$('beta-chip')},bubPos={pk:{x:21,y:45},papa:{x:44,y:43},beta:{x:70,y:46}};
+let cur=null;
+
+const Q=[];let qT=null,busy=false,lineOn=false,lineAt=0;
+const readMs=s=>Math.min(4600,Math.max(2200,900+s.length*42));
+function hideChips(){for(const w in chips){chips[w].hidden=true;chips[w].classList.remove('is-active');}cur=null;}
+
+function showLine(it){
+  const s=tr(it.k,it.idx);cur=it;
+  for(const w in chips){const el=chips[w];if(w===it.who){el.textContent=s;el.hidden=false;el.classList.add('is-active');fl(el,'bubble-pop',240);}else{el.hidden=true;el.classList.remove('is-active');}}
+  if(it.who==='papa')world.setState({papaMood:it.mood||'irritated',papaPoint:it.pt||'none',papaSpk:true,pkSpk:false,betaSpk:false,paperOpen:!!it.paper});
+  else if(it.who==='pk')world.setState({pkMood:it.mood||'confused',pkSpk:true,papaSpk:false,betaSpk:false});
+  else world.setState({betaMood:it.mood||'confused',betaSpk:true,papaSpk:false,pkSpk:false});
+  clearTimeout(spkT);spkT=setTimeout(()=>world.setState({papaSpk:false,pkSpk:false,betaSpk:false}),Math.min(2400,600+s.length*28));
+  announce(`${NAME[it.who]}: ${s}`);
+  return s;
+}
+
+function pump(){
+  if(busy||!Q.length)return;
+  const it=Q.shift();busy=true;
+  try{it.fn&&it.fn();}catch{}
+  if(it.k){const s=showLine(it);lineOn=true;lineAt=performance.now();qT=setTimeout(next,it.ms||readMs(s));}
+  else if(it.until){const t0=performance.now();(function poll(){if(it.until()||performance.now()-t0>10000)return next();qT=setTimeout(poll,120);})();}
+  else qT=setTimeout(next,it.wait||0);
+}
+function next(){clearTimeout(qT);busy=false;lineOn=false;pump();}
+function play(items,interrupt){if(interrupt){Q.length=0;clearTimeout(qT);busy=false;lineOn=false;}Q.push(...items);pump();}
+function react(items,pri){const now=performance.now();if(!pri&&(Q.length||(busy&&now-lineAt<2400)))return false;play(items,true);return true;}
+const advance=()=>{if(lineOn)next();};
+for(const w in chips)chips[w].addEventListener('click',advance);
+
+const puzzle=createAntennaPuzzle({
+  onChange(s){
+    const pct=Math.round(s.signal*100),mhz=(40.4+(s.angle-s.target)*.04+(s.tilt-s.tiltTarget)*.03).toFixed(1),worse=tuned&&s.signal+.04<pSig;
+    $('antenna').value=String(Math.round(s.angle));$('wingTilt').value=String(Math.round(s.tilt));
+    const se=$('signalPct');se.textContent=s.gustActive?`💨 WIND · ${pct}%`:s.readyClamp?`🟢 ${mhz} MHz · ${pct}%`:`${mhz} MHz · ${pct}%`;
+    se.classList.toggle('is-gust',!!s.gustActive);$('signalFill').style.width=`${pct}%`;
+    $('clampBtn').classList.toggle('is-ready',!!s.readyClamp&&!s.locked);
+    const vt=t(s.zone==='lock'?'vtLock':s.zone==='near'?'vtNear':'vtFar',{pct});
+    $('antenna').setAttribute('aria-valuetext',vt);$('wingTilt').setAttribute('aria-valuetext',vt);
+    renderer.setSignal(s.signal);if(ss)ss.setSignal(s.signal);
+    world.setState({antennaDeg:s.angle,wingTiltDeg:s.tilt,locked:s.locked,zone:s.zone,gust:s.gustActive});
+    $('lockBanner').hidden=!s.locked;
+    if(!tuned||s.locked){pSig=s.signal;return;}
+    let L=null,pri=false,key='';
+    if(s.slipped){pri=true;key='slip'+s.missedClamps;L=[{who:'papa',k:'clampFailPapa',mood:'irritated',pt:'upRight',fn:()=>{world.trigger('beta','slip');world.trigger('papa','facepalm');}},{who:'beta',k:'betaClampFail',mood:'confused'}];}
+    else if(s.readyClamp){if(!lastReady){pri=true;key='ready';L=[{who:'papa',k:'tuneHold',mood:'trying',pt:'upRight'}];}}
+    else if(s.overshoot||worse){key='wrong';L=[flip%2?{who:'beta',k:'betaWrong',mood:'scared',fn:()=>world.trigger('beta','flinch')}:{who:'papa',k:'tuneWrong',mood:'irritated',pt:'upRight'}];}
+    else if(s.hint==='tiltUp'||s.hint==='tiltDown'){key=s.hint;L=[{who:'papa',k:s.hint==='tiltUp'?'tuneTiltUp':'tuneTiltDown',mood:'trying',pt:'upRight'},{who:'beta',k:'betaTilt',mood:'confused'}];}
+    else if(s.zone==='near'){key='near';L=[{who:'pk',k:'pkTrying',mood:'trying'}];}
+    else{key=s.hint;L=[flip%2?{who:'beta',k:s.hint==='left'?'betaLeft':'betaRight',mood:'confused'}:{who:'papa',k:s.hint==='left'?'tuneLeft':'tuneRight',mood:'irritated',pt:'upRight'}];}
+    lastReady=!!s.readyClamp;
+    if(L&&(pri||key!==lastK)&&react(L,pri)){lastK=key;flip++;}
+    pSig=s.signal;
+  },
+  onGust(){
+    if(!tuned||puzzle.state.locked)return;
+    audio.windGust();world.trigger('beta','slip');
+    const now=performance.now();
+    if(now-lastGust>12000&&react([{who:'beta',k:'betaGust',mood:'scared'},{who:'papa',k:'gustPapa',mood:'irritated',pt:'upRight'}],true))lastGust=now;
+  },
+  onClampFail(s){audio.wrenchClank(false);if(s.missedClamps>=2&&!rm)$('assistBtn').classList.add('pulse');},
+  onLock(){
+    if(ss){ss.stop();ss=null;}
+    audio.wrenchClank(true);setTimeout(()=>audio.ufoBeam(),500);
+    act=5;world.setState({act:5,locked:true,betaMood:'yay',pkMood:'yay'});
+    renderer.spawnConfetti(50);
+    play([
+      {who:'pk',k:'act5_pk',mood:'yay',fn:()=>world.trigger('pk','beamUp')},
+      {who:'beta',k:'act5_beta',mood:'yay'},
+      {who:'papa',k:'act5_papa_parting',mood:'irritated',pt:'upRight'},
+    ],true);
+    if(!rm)$('lockedHomeBtn').classList.add('pulse');
+  },
+});
+
+setInterval(()=>{
+  if(!tuned||puzzle.state.locked||busy||Q.length||performance.now()-lineAt<6500)return;
+  const round=Math.floor(idleIdx/3)%3,who=['papa','beta','pk'][idleIdx%3];
+  if(who==='papa')world.trigger('papa','facepalm');
+  play([{who,k:who==='papa'?'idlePapa':who==='beta'?'idleBeta':'idlePk',idx:round,mood:who==='papa'?'irritated':'confused',pt:'upRight'}]);
+  idleIdx++;
+},2000);
+
+function showHud(){
+  act=Math.max(act,4);world.setState({act});$('skipBtn').hidden=true;
+  if(!hudShown){hudShown=true;$('tunerHud').hidden=false;$('tunerHud').classList.add('hud-enter');setTimeout(()=>$('tunerHud').classList.remove('hud-enter'),500);}
+}
+function skipIntro(){
+  if(act>=4)return;
+  world.trigger('pk','recover');world.trigger('beta','snapRoof');
+  world.setState({paperOpen:false,papaMood:'irritated',pkMood:'confused',betaMood:'confused'});
+  play([{who:'papa',k:'act4_papa_rules',mood:'irritated',pt:'upRight',fn:showHud}],true);
+}
+function activateTuner(){
+  if(act<4)skipIntro();
+  if(!tuned){tuned=true;audio.unlock();if(!ss){ss=audio.startStatic();ss.setSignal(puzzle.state.signal);}}
+}
+
+on('antenna','input',e=>{activateTuner();puzzle.setAngle(+e.target.value);});
+on('wingTilt','input',e=>{activateTuner();puzzle.setTilt(+e.target.value);});
+on('antenna','keydown',e=>{if(e.shiftKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();activateTuner();audio.clickBtn();puzzle.nudge(e.key==='ArrowLeft'?-6:6,0);}});
+const clamp=()=>{activateTuner();audio.unlock();puzzle.clampBolt();};
+B('clampBtn',clamp);B('assistBtn',()=>{activateTuner();audio.clickBtn();puzzle.autoTune({instant:rm});});B('slapBtn',whackMast);B('skipBtn',()=>{audio.clickBtn();skipIntro();});
+
+const toWorld=e=>{const r=canvas.getBoundingClientRect();return{x:((e.clientX-r.left)/Math.max(1,r.width))*1376,y:((e.clientY-r.top)/Math.max(1,r.height))*768};};
+let pDown=null,dragged=null;
+const isAnt=b=>b&&b.label&&b.label.startsWith('roof-antenna');
+on('gameCanvas','pointerdown',e=>{const pt=toWorld(e);pDown=pt;dragged=world.startDrag(pt.x,pt.y);if(dragged){canvas.classList.add('is-dragging');try{canvas.setPointerCapture(e.pointerId);}catch{}}});
+on('gameCanvas','pointermove',e=>{if(!pDown)return;const pt=toWorld(e);world.moveDrag(pt.x,pt.y);if(isAnt(dragged)){activateTuner();puzzle.setAxes(((pt.x-1062)/95)*90,((148-pt.y)/65)*45);}});
+['pointerup','pointercancel'].forEach(ev=>on('gameCanvas',ev,e=>{
+  const pt=pDown?toWorld(e):null,moved=pDown&&pt?Math.hypot(pt.x-pDown.x,pt.y-pDown.y):0;
+  world.endDrag();canvas.classList.remove('is-dragging');
+  if(pDown&&moved<10){
+    const lb=dragged&&dragged.label||'';
+    if(act>=4&&lb.startsWith('pk-')){audio.clickBtn();world.trigger('pk','reachHand');react([{who:'pk',k:'pkPoke',mood:'irritated'}],true);}
+    else if(act>=4&&lb.startsWith('papa-')){audio.paperSlap();world.trigger('papa','startle');react([{who:'papa',k:'papaPoke',mood:'irritated'}],true);}
+    else advance();
+  }
+  pDown=null;dragged=null;
+}));
+
+function whackMast(){
+  audio.unlock();audio.slapThwack();puzzle.calmWind(4.5);
+  if(!rm){fl(canvas,'is-slapping',340);$('glitchOverlay').hidden=false;$('glitchOverlay').textContent='*THWACK!* wind stopped';setTimeout(()=>{$('glitchOverlay').hidden=true;},450);}
+  world.trigger('beta','flinch');
+  const w=['papa','beta','pk'][slapIdx++%3];
+  if(act>=4&&!puzzle.state.locked)react([{who:w,k:w==='papa'?'slapPapa':w==='beta'?'slapBeta':'slapPk',mood:w==='papa'?'irritated':'scared',pt:'upRight'}],performance.now()-lineAt>1500);
+}
+
+B('lockedHomeBtn',e=>{
+  e.preventDefault();audio.unlock();audio.ufoWarp();
+  try{sessionStorage.setItem('ufo_land',tgt);}catch{}
+  if(rm){location.href=tgt;return;}
+  const o=$('glitchOverlay');o.hidden=false;o.style.background='rgba(255,252,235,.92)';o.textContent='✨ Warping home…';
+  setTimeout(()=>{location.href=tgt;},420);
+});
+
+const mute=()=>{audio.unlock();audio.setMuted(!audio.isMuted());audio.clickBtn();render();};
+function render(){
+  const v=vars();document.documentElement.lang=getLang()==='hi'?'hi':'en';
+  $('badge').textContent=t('badge');$('badUrlChip').textContent=url;$('skipBtn').textContent=t('skipBtn');
+  $('headline').textContent=t('headline',v);$('mastLabel').textContent=t('mastLabel');$('tiltLabel').textContent=t('tiltLabel');
+  $('clampBtn').textContent=t('clampBtn');$('slapBtn').textContent=t('whackBtn');$('assistBtn').textContent=t('assistBtn');
+  $('lockBannerText').textContent=t('signalFound');$('lockedHomeBtn').textContent=t('beamHomeBtn',v);$('lockedHomeBtn').href=tgt;
+  $('homeBtn').textContent=t('home');$('backBtn').textContent=t('back');
+  const mEl=$('mute');mEl.textContent=audio.isMuted()?t('unmute'):t('mute');
+  mEl.setAttribute('aria-pressed',String(audio.isMuted()));
+  $('lang').textContent=`${t('lang')}: ${getLang().toUpperCase()}`;
+  $('dym').hidden=$('suggestBtn').hidden=!sug;
+  if(sug){$('dym').textContent=t('didYouMean',v);$('suggestBtn').href=sug;$('suggestBtn').textContent=t('takeMe',v);}
+  if(cur&&!chips[cur.who].hidden)chips[cur.who].textContent=tr(cur.k,cur.idx);
+}
+
+const onUnlock=()=>{audio.unlock();};
+window.addEventListener('pointerdown',onUnlock,{capture:true});
+window.addEventListener('keydown',onUnlock,{capture:true});
+const back=()=>(history.length>1?history.back():location.href='/');
+B('homeBtn',()=>audio.clickBtn());B('backBtn',back);B('mute',mute);
+B('lang',()=>{audio.clickBtn();setLang(nextLang());render();});
+bindShortcuts({h:()=>location.href='/',b:back,'/':()=>{showHud();$('antenna').focus();},m:mute,l:()=>{audio.clickBtn();setLang(nextLang());render();},s:whackMast,t:clamp,n:advance,Escape:()=>{if(act<4)skipIntro();else $('homeBtn').focus();}});
+
+let prevNow=0;
+function loop(now){
+  const dtMs=prevNow?Math.min(48,now-prevNow):16.67;prevNow=now;
+  if(tuned)puzzle.tick(dtMs*.001);
+  world.step(dtMs);renderer.render(world,dtMs*.001);
+  const anc=renderer.getHeadAnchors(world);
+  for(const k of ['pk','papa','beta']){
+    bubPos[k].x+=(anc[k].x-bubPos[k].x)*.14;bubPos[k].y+=(anc[k].y-bubPos[k].y)*.14;
+    const el=chips[k];if(!el.hidden){el.style.left=`${bubPos[k].x.toFixed(2)}%`;el.style.top=`${bubPos[k].y.toFixed(2)}%`;}
+  }
+  requestAnimationFrame(loop);
+}
+
+function playIntro(){
+  act=1;world.setState({act:1,papaMood:'calm',betaMood:'confused',pkMood:'confused',paperOpen:true});
+  play([
+    {who:'beta',k:'pre_beta',mood:'confused'},
+    {fn:()=>{hideChips();try{audio.ufoAlarm();}catch{}world.trigger('pk','skyCrash');},until:()=>world.getState().pkCrashed},
+    {wait:350},
+    {who:'pk',k:'act1_pk',mood:'dizzy'},
+    {who:'papa',k:'act2_papa_taunt',mood:'irritated',pt:'left',fn:()=>{act=2;world.trigger('pk','recover');world.trigger('papa','recoilShield');}},
+    {who:'beta',k:'act3_beta_awe',mood:'confused',fn:()=>{act=3;}},
+    {who:'papa',k:'act3_papa_order',mood:'irritated',pt:'upRight',fn:()=>world.trigger('papa','facepalm')},
+    {who:'beta',k:'act3_beta_climb',mood:'scared',fn:()=>world.trigger('beta','climbRoof')},
+    {until:()=>world.getState().betaStage==='roof'},
+    {who:'beta',k:'act3_beta_roof',mood:'confused',fn:showHud},
+    {who:'papa',k:'act4_papa_rules',mood:'irritated',pt:'upRight'},
+  ]);
+}
+
+try{sessionStorage.removeItem('ufo_ejected');}catch{}
+audio.unlock();
+render();puzzle.setAxes(0,-28);
+requestAnimationFrame(loop);
+playIntro();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script></body></html>

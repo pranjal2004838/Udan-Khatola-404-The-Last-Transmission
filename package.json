@@ -1,0 +1,13 @@
+{
+  "name": "hack404-foundation",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node serve.js",
+    "test": "node --test tests/matcher.test.js tests/visits.test.js tests/signal.test.js tests/channels.test.js tests/rigs-and-i18n.test.js",
+    "check": "node scripts/check404.js http://localhost:3000"
+  },
+  "dependencies": {
+    "matter-js": "^0.20.0"
+  }
+}

@@ -1,0 +1,22 @@
+:root{--bg:#FFFBEB;--card:#FFFFFF;--ink:#1E1610;--muted:#475569;--gold:#FFD43B}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px 48px;font:16px/1.6 'Trebuchet MS',system-ui,sans-serif;background:linear-gradient(180deg,#DBEAFE 0%,var(--bg) 55%,#FEF3C7 100%);color:var(--ink);min-height:100vh}
+:focus-visible{outline:3px solid #2563EB;outline-offset:2px}
+.wrap{max-width:780px;margin:0 auto}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;padding:10px 12px;background:var(--card);border:3px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink)}
+nav a{color:var(--ink);text-decoration:none;font-weight:800;padding:6px 12px;border-radius:8px;border:2px solid transparent}
+nav a:hover,nav a[aria-current="page"]{background:var(--gold);border-color:var(--ink)}
+main{background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:20px;box-shadow:5px 5px 0 var(--ink)}
+h1,h2{color:var(--ink);margin-top:0}p,li{color:var(--muted);font-weight:600}
+a.cta,button.cta{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:10px;font:inherit;font-weight:800;text-decoration:none;cursor:pointer;background:var(--gold);color:var(--ink);border:2.5px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
+.search-form{display:flex;gap:8px;margin:12px 0 18px}
+.search-form input{flex:1;min-height:44px;padding:8px 12px;border-radius:10px;border:2.5px solid var(--ink);background:#FFF;color:var(--ink);font:inherit;font-weight:700}
+.result-list{list-style:none;padding:0;display:grid;gap:10px}
+.result-item{padding:12px;border-radius:12px;background:#FFFBEB;border:2px solid var(--ink)}
+.result-item a{color:#0369A1;font-weight:900;font-size:1.05rem;text-decoration:none}.result-item a:hover{text-decoration:underline}
+.demo-404-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.demo-404-links a{padding:5px 10px;border-radius:999px;font:800 .86rem ui-monospace,monospace;background:#DCFCE7;color:#14532D;border:2px solid var(--ink);text-decoration:none}
+.ufo-teleporter{margin:14px 0 18px;padding:12px;border-radius:14px;background:#EFF6FF;border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.ufo-teleporter label{display:block;font-weight:900;font-size:.9rem;margin-bottom:6px}
+.ufo-teleporter .search-form{margin:0}
+code{background:#FEF3C7;color:#991B1B;padding:2px 6px;border-radius:4px;border:1px solid var(--ink)}

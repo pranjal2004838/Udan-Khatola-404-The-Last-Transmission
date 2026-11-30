@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home — Udan-Khatola 404</title>
+<link rel="stylesheet" href="/styles/site.css">
+</head>
+<body>
+<div class="wrap">
+  <nav aria-label="Main">
+    <a href="/" aria-current="page">Home</a>
+    <a href="/about">About</a>
+    <a href="/projects">Projects</a>
+    <a href="/contact">Contact</a>
+    <a href="/search">Search</a>
+  </nav>
+  <main>
+    <h1>🛸 Udan-Khatola 404 — Galactic Teleporter</h1>
+    <p>Every link on this site beams you through Earth's tiniest flying saucer. Valid URLs rotate smoothly and flash you straight to your destination. Broken URLs knock the saucer into a tailspin and dump you onto Papa's morning terrace on genuine HTTP <code>404</code>.</p>
+
+    <section class="ufo-teleporter" aria-label="UFO URL Teleporter">
+      <form id="ufoTeleportForm" class="search-form">
+        <input id="ufoUrlInput" type="text" value="/about" placeholder="Try /about, /projects, /contcat, or /mars-gola" aria-label="Enter destination URL path">
+        <button class="cta" type="submit">🛸 Beam Me There</button>
+      </form>
+    </section>
+
+    <p><strong>Test Broken Coordinates</strong> (triggers 404 UFO spin-out crash):</p>
+    <div class="demo-404-links">
+      <a href="/contcat">/contcat (Typo recovery)</a>
+      <a href="/projcts">/projcts (Fuzzy match)</a>
+      <a href="/chai-break">/chai-break (Unknown route)</a>
+      <a href="/deep/nested/broken">/deep/nested/broken</a>
+    </div>
+  </main>
+</div>
+<script type="module">import{initUfoNavigation}from'/shared/ufo-nav.js';initUfoNavigation();</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});</script>
+</body>
+</html>

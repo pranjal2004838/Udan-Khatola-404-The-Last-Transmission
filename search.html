@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search — Channel 404</title>
+<link rel="stylesheet" href="/styles/site.css">
+</head>
+<body>
+<div class="wrap">
+  <nav aria-label="Main">
+    <a href="/">Home</a>
+    <a href="/about">About</a>
+    <a href="/projects">Projects</a>
+    <a href="/contact">Contact</a>
+    <a href="/search" aria-current="page">Search</a>
+  </nav>
+  <main>
+    <h1>Search Website</h1>
+    <form class="search-form" action="/search" method="get" role="search">
+      <label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search query</label>
+      <input id="q" name="q" type="search" placeholder="Type a page or keyword (e.g. projects, chai, about)">
+      <button class="cta" type="submit">Search</button>
+    </form>
+    <p id="summary" role="status"></p>
+    <ul id="results" class="result-list"></ul>
+    <h2>Test Broken URLs on Channel 404</h2>
+    <div class="demo-404-links">
+      <a href="/contcat">/contcat</a>
+      <a href="/projcts">/projcts</a>
+      <a href="/chai-break">/chai-break</a>
+      <a href="/daya-tod-do">/daya-tod-do</a>
+    </div>
+  </main>
+</div>
+<script type="module">
+  import { suggest, rank, distance } from '/shared/matcher.js';
+  import { initUfoNavigation } from '/shared/ufo-nav.js';
+  initUfoNavigation();
+  const PAGES = [
+    { route: '/', title: 'Home', desc: 'Main Channel 404 broadcast landing page and quick links.' },
+    { route: '/about', title: 'About', desc: 'Technical architecture, Web Audio synthesis, SVG rigs, and HTTP 404 spec.' },
+    { route: '/projects', title: 'Projects', desc: 'Living Room CH 404, Railway Platform CH 405, and CID Case CH 406.' },
+    { route: '/contact', title: 'Contact', desc: 'Mohalla Cable signal complaints, Babu counter, and direct reach out.' },
+    { route: '/search', title: 'Search', desc: 'Fuzzy Levenshtein route search across all live pages.' },
+  ];
+  const params = new URLSearchParams(location.search);
+  const query = (params.get('q') || '').trim();
+  const input = document.getElementById('q');
+  const summary = document.getElementById('summary');
+  const list = document.getElementById('results');
+  input.value = query;
+
+  function renderResults(q) {
+    const clean = q.toLowerCase().replace(/^\/+/, '');
+    let items = PAGES;
+    if (clean) {
+      const exactSuggest = suggest('/' + clean);
+      const ranked = rank('/' + clean).map(r => r.route);
+      items = PAGES.map(p => {
+        const hay = `${p.route} ${p.title} ${p.desc}`.toLowerCase();
+        const hit = hay.includes(clean);
+        const d = distance(clean, p.route.replace(/^\//, '') || 'home');
+        const score = (exactSuggest && exactSuggest.route === p.route ? -10 : 0) + (hit ? -5 : 0) + d + ranked.indexOf(p.route);
+        return { ...p, score, hit };
+      }).sort((a, b) => a.score - b.score);
+      summary.textContent = `Showing closest matches for "${q}":`;
+    } else {
+      summary.textContent = 'All available pages on this site:';
+    }
+    list.innerHTML = items.map(p => `<li class="result-item"><a href="${p.route}">${p.title} (${p.route})</a><div>${p.desc}</div></li>`).join('');
+  }
+  renderResults(query);
+</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});</script>
+</body>
+</html>
